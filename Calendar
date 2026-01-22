@@ -1,0 +1,81 @@
+
+DECLARE 
+    @StartDate DATE = '1/1/2017',
+	@EndDate date = GETDATE()
+	;
+
+SELECT 
+CAST(c.FullDate AS DATE) AS [Date],
+       c.YearMonth,
+       CONCAT(c.YearNumber, '-', c.MonthNameAbbreviation) AS YearMonthName,
+       c.MonthName,
+       c.MonthNumberOfYear,
+       c.QuarterName,
+       c.QuarterNumberOfYear,
+       c.YearNumber,
+         CASE
+           WHEN c.YearNumber = Year(@EndDate) THEN
+               'Current Year'
+           ELSE
+               'Prior Year'
+       END AS CurrentYear,
+       CASE
+           WHEN c.YearNumber =Year(@EndDate) THEN
+               'YTD'
+           WHEN c.YearNumber - Year(@EndDate) = -1 THEN
+               'Last Year'
+           WHEN c.YearNumber -Year(@EndDate) = -2 THEN
+               '2 Years Ago'
+           WHEN c.YearNumber -Year(@EndDate) = -3 THEN
+               '3 Years Ago'
+           WHEN c.YearNumber - Year(@EndDate) < -3 THEN
+               '> 3 Years Ago'
+           ELSE
+               'Future'
+       END AS RelativeYears,
+       CASE
+           WHEN c.YearNumber =Year(@EndDate) THEN
+               0
+           WHEN c.YearNumber - Year(@EndDate) = -1 THEN
+               1
+           WHEN c.YearNumber - Year(@EndDate) = -2 THEN
+               2
+           WHEN c.YearNumber - Year(@EndDate) = -3 THEN
+               3
+           WHEN c.YearNumber - Year(@EndDate) < -3 THEN
+               4
+           ELSE
+               5
+       END AS RelativeYearsSort,
+       c.WeekNumberOfMonth,
+       c.DayNumOfWeek,                                    
+       c.Weekday,                                          
+       c.USCivilHoliday,                                     
+       c.DayNumOfMonth,                                      
+       CASE
+           WHEN c.YearMonth = CONCAT(YEAR(GETDATE()),RIGHT(CONCAT('0',MONTH(GETDATE())),2)) THEN
+               'Current Month'
+		WHEN DATEDIFF(MONTH,DATEADD(DAY,1,EOMONTH(c.fulldate)),GETDATE()) = 0 THEN 'Prior Month'
+		WHEN DATEDIFF(MONTH,DATEADD(DAY,1,EOMONTH(c.fulldate)),GETDATE()) >0 THEN 'Historical Month'
+		WHEN DATEDIFF(MONTH,DATEADD(DAY,1,EOMONTH(c.fulldate)),GETDATE()) < 0 THEN 'Future Month'
+ELSE null
+       END AS CurrentMonth,                                  
+       CASE
+           WHEN c.YearMonth = CONCAT(YEAR(GETDATE()),RIGHT(CONCAT('0',MONTH(GETDATE())),2)) THEN
+               3
+		WHEN DATEDIFF(MONTH,DATEADD(DAY,1,EOMONTH(c.fulldate)),GETDATE()) = 0 THEN 2
+		WHEN DATEDIFF(MONTH,DATEADD(DAY,1,EOMONTH(c.fulldate)),GETDATE()) >0 THEN 1
+		WHEN DATEDIFF(MONTH,DATEADD(DAY,1,EOMONTH(c.fulldate)),GETDATE()) < 0 THEN 4
+ELSE 5
+END AS CurrentMonthSort,	
+
+       c.DayOfWeekName,                                      
+       CAST(c.WeekOfYearEndDate AS DATE) AS [Week EndDate],  
+       CAST(c.WeekOfYearBeginDate AS DATE) AS [Week BeginDate], 
+       c.WeekNumberOfYear                
+FROM EnterpriseDataWarehouse.dbo.v_Calendar c
+WHERE c.FullDate >= @StartDate
+      AND c.FullDate <= @EndDate
+	  ;
+
+
